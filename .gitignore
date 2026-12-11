@@ -1,1 +1,6 @@
 node_modules
+/build
+.env
+.env.local
+.netlify
+npm-debug.log*

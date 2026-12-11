@@ -70,6 +70,34 @@ function reducer(state, action) {
   }
 }
 
+async function fetchQuestions() {
+  if (process.env.REACT_APP_API_URL) {
+    const res = await fetch(process.env.REACT_APP_API_URL);
+    if (!res.ok) throw new Error("Failed to fetch questions");
+    return res.json();
+  }
+
+  if (process.env.NODE_ENV === "development") {
+    try {
+      const res = await fetch("/api/questions");
+      const contentType = res.headers.get("content-type") || "";
+      if (res.ok && contentType.includes("application/json")) {
+        return res.json();
+      }
+    } catch {
+      // Fall through to local json-server when not running under Netlify Dev
+    }
+
+    const res = await fetch("http://localhost:9000/questions");
+    if (!res.ok) throw new Error("Failed to fetch questions");
+    return res.json();
+  }
+
+  const res = await fetch("/api/questions");
+  if (!res.ok) throw new Error("Failed to fetch questions");
+  return res.json();
+}
+
 function QuizProvider({ children }) {
   const [
     { questions, status, index, answer, points, highscore, secondsRemaining },
@@ -83,10 +111,9 @@ function QuizProvider({ children }) {
   );
 
   useEffect(function () {
-    fetch("http://localhost:9000/questions")
-      .then((res) => res.json())
+    fetchQuestions()
       .then((data) => dispatch({ type: "dataReceived", payload: data }))
-      .catch((err) => dispatch({ type: "dataFailed" }));
+      .catch(() => dispatch({ type: "dataFailed" }));
   }, []);
 
   return (
